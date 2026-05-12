@@ -31,8 +31,6 @@ interface VideoRefEntry {
   analysis: VideoReferenceAnalysis | null;
 }
 
-type GenerateMode = 'ai' | 'local';
-
 export default function Home() {
   const [input, setInput] = useState(INITIAL_INPUT);
   const [productImages, setProductImages] = useState<File[]>([]);
@@ -41,10 +39,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [copied, setCopied] = useState<string | null>(null);
   const [videoRefs, setVideoRefs] = useState<VideoRefEntry[]>([]);
-  const [apiKey, setApiKey] = useState('');
-  const [generateMode, setGenerateMode] = useState<GenerateMode>('ai');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
   const [usedModel, setUsedModel] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +55,6 @@ export default function Home() {
     if (example) {
       setInput(example);
       setResult(null);
-      setAiError(null);
       setUsedModel(null);
     }
   }, []);
@@ -80,14 +74,13 @@ export default function Home() {
     const fullInput: ProductInput = { ...input, productImages, additionalImages };
     const pkg = generatePromptPackage(fullInput, videoReferences);
     setResult(pkg);
-    setUsedModel('Regelbasiert (lokal)');
+    setUsedModel('Regelbasiert');
     setActiveTab('overview');
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, [input, productImages, additionalImages, getVideoReferences]);
 
-  const generateAI = useCallback(async () => {
+  const generate = useCallback(async () => {
     setIsGenerating(true);
-    setAiError(null);
     setUsedModel(null);
 
     const videoReferences = getVideoReferences();
@@ -115,7 +108,6 @@ export default function Home() {
             hasAdditionalImages: additionalImages.length > 0,
             videoReferences: videoReferences.length > 0 ? videoReferences : undefined,
           },
-          apiKey: apiKey || undefined,
         }),
       });
 
@@ -129,22 +121,12 @@ export default function Home() {
       setUsedModel(data.model || 'DeepSeek');
       setActiveTab('overview');
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unbekannter Fehler';
-      setAiError(msg);
+    } catch {
       generateLocal();
     } finally {
       setIsGenerating(false);
     }
-  }, [input, productImages, additionalImages, apiKey, getVideoReferences, generateLocal]);
-
-  const generate = useCallback(() => {
-    if (generateMode === 'ai') {
-      generateAI();
-    } else {
-      generateLocal();
-    }
-  }, [generateMode, generateAI, generateLocal]);
+  }, [input, productImages, additionalImages, getVideoReferences, generateLocal]);
 
   const copyToClipboard = useCallback(async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
@@ -371,52 +353,6 @@ export default function Home() {
               ))}
             </div>
 
-            {/* AI Settings */}
-            <div className="bg-white rounded-xl border border-[#E8E0D5] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-[#2C2C2C]">Generierung</h2>
-                <div className="flex rounded-lg border border-[#E8E0D5] overflow-hidden text-xs">
-                  <button
-                    onClick={() => setGenerateMode('ai')}
-                    className={`px-3 py-1.5 transition-colors ${generateMode === 'ai' ? 'bg-[#8B7355] text-white' : 'bg-white text-[#8B7355] hover:bg-[#FAF8F5]'}`}
-                  >
-                    DeepSeek AI
-                  </button>
-                  <button
-                    onClick={() => setGenerateMode('local')}
-                    className={`px-3 py-1.5 transition-colors ${generateMode === 'local' ? 'bg-[#8B7355] text-white' : 'bg-white text-[#8B7355] hover:bg-[#FAF8F5]'}`}
-                  >
-                    Lokal (regelbasiert)
-                  </button>
-                </div>
-              </div>
-
-              {generateMode === 'ai' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#888] mb-1 uppercase tracking-wide">DeepSeek API-Key</label>
-                    <input
-                      type="password"
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="sk-... (oder als DEEPSEEK_API_KEY in Vercel hinterlegt)"
-                      className="w-full px-3 py-2 rounded-lg border border-[#E8E0D5] bg-[#FDFCFA] text-sm focus:outline-none focus:border-[#C4A882] focus:ring-1 focus:ring-[#C4A882] transition-colors font-mono"
-                    />
-                    <p className="text-xs text-[#aaa] mt-1">Key wird nur für diese Session verwendet und nicht gespeichert. Alternativ als Env-Variable auf Vercel setzen.</p>
-                  </div>
-                  {aiError && (
-                    <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
-                      <strong>AI-Fallback:</strong> {aiError} — Regelbasierte Generierung wurde als Fallback verwendet.
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {generateMode === 'local' && (
-                <p className="text-xs text-[#888]">Regelbasierte Generierung ohne KI — funktioniert offline, Ergebnisse sind solide aber weniger kreativ.</p>
-              )}
-            </div>
-
             <button
               onClick={generate}
               disabled={!input.productName || !input.briefing || isGenerating}
@@ -425,12 +361,10 @@ export default function Home() {
               {isGenerating ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  DeepSeek generiert...
+                  Prompts werden generiert...
                 </span>
-              ) : generateMode === 'ai' ? (
-                'Mit DeepSeek AI generieren'
               ) : (
-                'Lokal generieren (regelbasiert)'
+                'Prompt-Paket generieren'
               )}
             </button>
           </div>

@@ -5,13 +5,13 @@ import { buildSystemPrompt, buildUserPrompt, LLMInput } from '@/lib/buildLLMProm
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { input, apiKey: clientApiKey } = body as { input: LLMInput; apiKey?: string };
+    const { input } = body as { input: LLMInput };
 
-    const apiKey = clientApiKey || process.env.DEEPSEEK_API_KEY;
+    const apiKey = process.env.DEEPSEEK_API_KEY;
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: 'Kein DeepSeek API-Key konfiguriert. Bitte in den Einstellungen eingeben oder als DEEPSEEK_API_KEY Umgebungsvariable setzen.' },
+        { error: 'DEEPSEEK_API_KEY nicht konfiguriert.' },
         { status: 400 }
       );
     }
@@ -49,17 +49,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unbekannter Fehler';
-
-    if (message.includes('401') || message.includes('Unauthorized')) {
-      return NextResponse.json({ error: 'Ungültiger DeepSeek API-Key.' }, { status: 401 });
-    }
-    if (message.includes('429') || message.includes('rate')) {
-      return NextResponse.json({ error: 'DeepSeek Rate-Limit erreicht. Bitte warte einen Moment.' }, { status: 429 });
-    }
-    if (message.includes('insufficient') || message.includes('balance')) {
-      return NextResponse.json({ error: 'DeepSeek-Guthaben aufgebraucht. Bitte aufladen.' }, { status: 402 });
-    }
-
     console.error('DeepSeek API error:', message);
     return NextResponse.json({ error: `DeepSeek Fehler: ${message}` }, { status: 500 });
   }
