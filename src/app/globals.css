@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-cream: #FAF8F5;
+  --color-sand: #F0EBE3;
+  --color-linen: #E8E0D5;
+  --color-warm-brown: #8B7355;
+  --color-dark: #2C2C2C;
+  --color-muted-green: #7A8B6F;
+  --color-accent: #C4A882;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.tab-active {
+  border-bottom: 2px solid var(--color-warm-brown);
+  color: var(--color-warm-brown);
+  font-weight: 600;
+}
+
+.tab-inactive {
+  border-bottom: 2px solid transparent;
+  color: #888;
+}
+
+.tab-inactive:hover {
+  color: var(--color-dark);
+  border-bottom-color: var(--color-linen);
+}
+
+pre, code {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.prompt-block {
+  background: #FDFCFA;
+  border: 1px solid var(--color-linen);
+  border-radius: 8px;
+  padding: 1rem;
+  font-family: monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
